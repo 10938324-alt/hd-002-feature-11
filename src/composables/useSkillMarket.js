@@ -1,6 +1,8 @@
 import { computed, ref, watch } from 'vue';
-import { resetSkills as resetStoredSkills, loadSkills, saveSkills } from '../services/storageService';
-import { getRankingScore } from '../utils/skillMetrics';
+import { resetSkills as resetStoredSkills, loadSkills, saveSkills, loadCurrentUser, saveCurrentUser } from '../services/storageService';
+import { getRankingScore, APPEAL_THRESHOLD } from '../utils/skillMetrics';
+
+const EDIT_WINDOW_MS = 60 * 60 * 1000;
 
 const emptyFilters = {
   category: '全部',
@@ -9,6 +11,7 @@ const emptyFilters = {
 
 export function useSkillMarket() {
   const skills = ref(loadSkills());
+  const currentUser = ref(loadCurrentUser());
   const selectedSkillId = ref(skills.value[0]?.id || '');
   const filters = ref({ ...emptyFilters });
 
@@ -22,6 +25,10 @@ export function useSkillMarket() {
     },
     { deep: true }
   );
+
+  watch(currentUser, (nextUser) => {
+    saveCurrentUser(nextUser);
+  }, { deep: true });
 
   const filteredSkills = computed(() => {
     return skills.value.filter((skill) => {
@@ -81,12 +88,67 @@ export function useSkillMarket() {
           {
             ...review,
             id: `review-${Date.now()}`,
-            createdAt: new Date().toISOString().slice(0, 10),
+            createdAt: new Date().toISOString(),
+            appealCount: 0,
+            appealedBy: [],
           },
           ...skill.reviews,
         ],
       };
     });
+  }
+
+  function editReview(skillId, reviewId, updates) {
+    skills.value = skills.value.map((skill) => {
+      if (skill.id !== skillId) return skill;
+      return {
+        ...skill,
+        reviews: skill.reviews.map((review) => {
+          if (review.id !== reviewId) return review;
+          return { ...review, ...updates };
+        }),
+      };
+    });
+  }
+
+  function deleteReview(skillId, reviewId) {
+    skills.value = skills.value.map((skill) => {
+      if (skill.id !== skillId) return skill;
+      return {
+        ...skill,
+        reviews: skill.reviews.filter((review) => review.id !== reviewId),
+      };
+    });
+  }
+
+  function appealReview(skillId, reviewId) {
+    skills.value = skills.value.map((skill) => {
+      if (skill.id !== skillId) return skill;
+      return {
+        ...skill,
+        reviews: skill.reviews.map((review) => {
+          if (review.id !== reviewId) return review;
+          if (review.appealedBy.includes(currentUser.value.name)) return review;
+          return {
+            ...review,
+            appealCount: review.appealCount + 1,
+            appealedBy: [...review.appealedBy, currentUser.value.name],
+          };
+        }),
+      };
+    });
+  }
+
+  function canEditReview(review) {
+    if (review.author !== currentUser.value.name) return false;
+    const createdTime = new Date(review.createdAt).getTime();
+    return Date.now() - createdTime < EDIT_WINDOW_MS;
+  }
+
+  function canAppealReview(skill, review) {
+    if (skill.ownerName !== currentUser.value.name) return false;
+    if (review.author === currentUser.value.name) return false;
+    return !review.appealedBy.includes(currentUser.value.name);
   }
 
   function resetFilters() {
@@ -107,11 +169,18 @@ export function useSkillMarket() {
     selectedSkill,
     selectedSkillId,
     skills,
+    currentUser,
     addReview,
+    appealReview,
+    canAppealReview,
+    canEditReview,
     createSkill,
+    deleteReview,
+    editReview,
     resetFilters,
     resetSkills,
     selectSkill,
     updateStatus,
+    APPEAL_THRESHOLD,
   };
 }

@@ -14,18 +14,36 @@ const {
   rankings,
   selectedSkill,
   selectedSkillId,
+  currentUser,
   addReview,
+  appealReview,
+  canAppealReview,
+  canEditReview,
   createSkill,
+  deleteReview,
+  editReview,
   resetFilters,
   resetSkills,
   selectSkill,
   updateStatus,
 } = useSkillMarket();
+
+function handleEditReview(skillId, reviewId, updates) {
+  editReview(skillId, reviewId, updates);
+}
+
+function handleDeleteReview(skillId, reviewId) {
+  deleteReview(skillId, reviewId);
+}
+
+function handleAppealReview(skillId, reviewId) {
+  appealReview(skillId, reviewId);
+}
 </script>
 
 <template>
   <main class="app-shell">
-    <MarketHeader :stats="marketStats" @reset-data="resetSkills" />
+    <MarketHeader :stats="marketStats" v-model:current-user="currentUser" @reset-data="resetSkills" />
 
     <section class="workspace">
       <aside class="sidebar">
@@ -37,7 +55,17 @@ const {
         <SkillFilters v-model:filters="filters" @reset="resetFilters" />
         <div class="content-grid">
           <SkillList :skills="filteredSkills" :selected-id="selectedSkillId" @select-skill="selectSkill" />
-          <SkillDetail :skill="selectedSkill" @update-status="updateStatus" @add-review="addReview" />
+          <SkillDetail
+            :skill="selectedSkill"
+            :current-user="currentUser"
+            :can-edit-review="canEditReview"
+            :can-appeal-review="canAppealReview"
+            @update-status="updateStatus"
+            @add-review="addReview"
+            @edit-review="handleEditReview"
+            @delete-review="handleDeleteReview"
+            @appeal-review="handleAppealReview"
+          />
         </div>
       </section>
     </section>

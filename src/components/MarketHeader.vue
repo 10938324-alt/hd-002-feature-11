@@ -1,12 +1,27 @@
 <script setup>
-defineProps({
+import { computed } from 'vue';
+
+const props = defineProps({
   stats: {
     type: Object,
     required: true,
   },
+  currentUser: {
+    type: Object,
+    default: () => ({ name: '' }),
+  },
 });
 
-defineEmits(['reset-data']);
+const emit = defineEmits(['reset-data', 'update:currentUser']);
+
+const userName = computed({
+  get() {
+    return props.currentUser.name;
+  },
+  set(value) {
+    emit('update:currentUser', { ...props.currentUser, name: value });
+  },
+});
 </script>
 
 <template>
@@ -25,7 +40,13 @@ defineEmits(['reset-data']);
         <span><strong>{{ stats.completed }}</strong> 完成</span>
         <span><strong>{{ stats.reviews }}</strong> 评价</span>
       </div>
-      <button class="ghost-button" type="button" @click="$emit('reset-data')">恢复示例数据</button>
+      <div class="user-bar">
+        <label class="user-label">
+          <span>当前身份</span>
+          <input v-model="userName" maxlength="16" placeholder="输入你的称呼" />
+        </label>
+        <button class="ghost-button" type="button" @click="$emit('reset-data')">恢复示例数据</button>
+      </div>
     </div>
   </header>
 </template>

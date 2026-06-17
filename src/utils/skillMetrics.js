@@ -1,13 +1,21 @@
+export const APPEAL_THRESHOLD = 3;
+
+function getValidReviews(reviews = []) {
+  return reviews.filter((review) => (review.appealCount || 0) < APPEAL_THRESHOLD);
+}
+
 export function getAverageRating(reviews = []) {
-  if (!reviews.length) return 0;
-  const total = reviews.reduce((sum, review) => sum + Number(review.rating || 0), 0);
-  return Number((total / reviews.length).toFixed(1));
+  const validReviews = getValidReviews(reviews);
+  if (!validReviews.length) return 0;
+  const total = validReviews.reduce((sum, review) => sum + Number(review.rating || 0), 0);
+  return Number((total / validReviews.length).toFixed(1));
 }
 
 export function getPositiveRate(reviews = []) {
-  if (!reviews.length) return 0;
-  const positiveCount = reviews.filter((review) => Number(review.rating) >= 4).length;
-  return Number(((positiveCount / reviews.length) * 100).toFixed(0));
+  const validReviews = getValidReviews(reviews);
+  if (!validReviews.length) return 0;
+  const positiveCount = validReviews.filter((review) => Number(review.rating) >= 4).length;
+  return Number(((positiveCount / validReviews.length) * 100).toFixed(0));
 }
 
 export function getReputationScore(skill) {
