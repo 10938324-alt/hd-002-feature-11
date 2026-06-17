@@ -98,6 +98,11 @@ export function useSkillMarket() {
     });
   }
 
+  function isWithinEditWindow(review) {
+    const createdTime = new Date(review.createdAt).getTime();
+    return Date.now() - createdTime < EDIT_WINDOW_MS;
+  }
+
   function editReview(skillId, reviewId, updates) {
     skills.value = skills.value.map((skill) => {
       if (skill.id !== skillId) return skill;
@@ -105,6 +110,8 @@ export function useSkillMarket() {
         ...skill,
         reviews: skill.reviews.map((review) => {
           if (review.id !== reviewId) return review;
+          if (!isWithinEditWindow(review)) return review;
+          if (review.author !== currentUser.value.name) return review;
           return { ...review, ...updates };
         }),
       };
@@ -112,11 +119,17 @@ export function useSkillMarket() {
   }
 
   function deleteReview(skillId, reviewId) {
-    skills.value = skills.value.map((skill) => {
-      if (skill.id !== skillId) return skill;
+    const skill = skills.value.find((s) => s.id === skillId);
+    if (!skill) return;
+    const review = skill.reviews.find((r) => r.id === reviewId);
+    if (!review) return;
+    if (!isWithinEditWindow(review)) return;
+    if (review.author !== currentUser.value.name) return;
+    skills.value = skills.value.map((s) => {
+      if (s.id !== skillId) return s;
       return {
-        ...skill,
-        reviews: skill.reviews.filter((review) => review.id !== reviewId),
+        ...s,
+        reviews: s.reviews.filter((r) => r.id !== reviewId),
       };
     });
   }
@@ -177,6 +190,7 @@ export function useSkillMarket() {
     createSkill,
     deleteReview,
     editReview,
+    isWithinEditWindow,
     resetFilters,
     resetSkills,
     selectSkill,

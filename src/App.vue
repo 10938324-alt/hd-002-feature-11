@@ -22,6 +22,7 @@ const {
   createSkill,
   deleteReview,
   editReview,
+  isWithinEditWindow,
   resetFilters,
   resetSkills,
   selectSkill,
@@ -60,6 +61,7 @@ function handleAppealReview(skillId, reviewId) {
             :current-user="currentUser"
             :can-edit-review="canEditReview"
             :can-appeal-review="canAppealReview"
+            :is-within-edit-window="isWithinEditWindow"
             @update-status="updateStatus"
             @add-review="addReview"
             @edit-review="handleEditReview"

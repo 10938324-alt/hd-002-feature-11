@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { statusOptions } from '../data/options';
 import { getAverageRating, getPositiveRate, getReputationScore, getStatusLabel, APPEAL_THRESHOLD } from '../utils/skillMetrics';
 
@@ -20,6 +20,10 @@ const props = defineProps({
     type: Function,
     default: () => false,
   },
+  isWithinEditWindow: {
+    type: Function,
+    default: () => true,
+  },
 });
 
 const emit = defineEmits(['update-status', 'add-review', 'edit-review', 'delete-review', 'appeal-review']);
@@ -38,6 +42,14 @@ const editForm = reactive({
 
 const now = ref(Date.now());
 let timer = null;
+
+watch(now, () => {
+  if (!editingReviewId.value || !props.skill) return;
+  const review = props.skill.reviews.find((r) => r.id === editingReviewId.value);
+  if (review && !props.isWithinEditWindow(review)) {
+    editingReviewId.value = null;
+  }
+});
 
 onMounted(() => {
   timer = setInterval(() => {
@@ -101,6 +113,11 @@ function cancelEdit() {
 
 function submitEdit(reviewId) {
   if (!props.skill) return;
+  const review = props.skill.reviews.find((r) => r.id === reviewId);
+  if (!review || !props.isWithinEditWindow(review)) {
+    cancelEdit();
+    return;
+  }
   emit('edit-review', props.skill.id, reviewId, {
     rating: Number(editForm.rating),
     text: editForm.text,
@@ -110,6 +127,8 @@ function submitEdit(reviewId) {
 
 function handleDelete(reviewId) {
   if (!props.skill) return;
+  const review = props.skill.reviews.find((r) => r.id === reviewId);
+  if (!review || !props.isWithinEditWindow(review)) return;
   if (confirm('确定要删除这条评价吗？')) {
     emit('delete-review', props.skill.id, reviewId);
   }
